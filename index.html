@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD </title>
+    <style>
+        /* Estilos CSS muy básicos */
+        body { font-family: sans-serif; padding: 20px; }
+        #task-list div { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1> GESTOR DE TAREAS EN LOCAL</h1>
+
+    <form id="task-form">
+        <h2>Crear/Actualizar Tarea</h2>
+        <input type="hidden" id="task-id">
+        <input type="text" id="task-title" placeholder="Título de la Tarea" required>
+        <button type="submit" id="submit-button">Guardar</button>
+        <button type="button" id="cancel-button" class="hidden">Cancelar Edición</button>
+    </form>
+
+    <hr>
+
+    <h2>Lista de Tareas</h2>
+    <div id="task-list">
+        <p id="empty-message">No hay tareas creadas.</p>
+    </div>
+
+    <script>
+        
+
+        const STORAGE_KEY = 'simpleCrudTasks';
+        const taskForm = document.getElementById('task-form');
+        const taskListDiv = document.getElementById('task-list');
+        const emptyMessage = document.getElementById('empty-message');
+        const submitButton = document.getElementById('submit-button');
+        const cancelButton = document.getElementById('cancel-button');
+
+        // Función para obtener todas las tareas
+        function getTasks() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        // Función para guardar todas las tareas
+        function saveTasks(tasks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+
+        // R - Read: Renderiza la lista de tareas en la interfaz
+        function renderTasks() {
+            const tasks = getTasks();
+            taskListDiv.innerHTML = ''; // Limpia el contenido anterior
+
+            if (tasks.length === 0) {
+                emptyMessage.classList.remove('hidden');
+            } else {
+                emptyMessage.classList.add('hidden');
+                
+                tasks.forEach(task => {
+                    const taskElement = document.createElement('div');
+                    taskElement.innerHTML = `
+                        <strong>ID: ${task.id}</strong> | Título: ${task.title}
+                        <button onclick="editTask(${task.id})">Editar </button>
+                        <button onclick="deleteTask(${task.id})">Borrar </button>
+                    `;
+                    taskListDiv.appendChild(taskElement);
+                });
+            }
+        }
+
+        // C - Create & U - Update: Maneja el envío del formulario
+        taskForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const tasks = getTasks();
+            const idInput = document.getElementById('task-id');
+            const titleInput = document.getElementById('task-title');
+            const newTitle = titleInput.value.trim();
+            const taskId = idInput.value;
+
+            if (taskId) {
+                
+                const index = tasks.findIndex(t => t.id == taskId);
+                if (index > -1) {
+                    tasks[index].title = newTitle;
+                }
+            } else {
+                // CREATE (C)
+                const newId = tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) + 1 : 1;
+                tasks.push({ id: newId, title: newTitle });
+            }
+
+            saveTasks(tasks);
+            taskForm.reset(); // Limpia el formulario
+            idInput.value = ''; // Limpia el ID oculto
+            submitButton.textContent = 'Guardar';
+            cancelButton.classList.add('hidden');
+            renderTasks();
+        });
+
+        // U - Update: Prepara el formulario para editar
+        function editTask(id) {
+            const tasks = getTasks();
+            const task = tasks.find(t => t.id === id);
+
+            if (task) {
+                document.getElementById('task-id').value = task.id;
+                document.getElementById('task-title').value = task.title;
+                submitButton.textContent = 'Actualizar';
+                cancelButton.classList.remove('hidden');
+                // Desplazarse al formulario
+                taskForm.scrollIntoView({ behavior: 'smooth' }); 
+            }
+        }
+        
+        // Función para cancelar la edición
+        cancelButton.addEventListener('click', function() {
+            document.getElementById('task-id').value = '';
+            taskForm.reset();
+            submitButton.textContent = 'Guardar';
+            cancelButton.classList.add('hidden');
+        });
+
+
+        // D - Delete: Elimina una tarea
+        function deleteTask(id) {
+            if (confirm(`¿Estás seguro de que quieres eliminar la tarea con ID ${id}?`)) {
+                const tasks = getTasks();
+                const filteredTasks = tasks.filter(t => t.id !== id);
+                saveTasks(filteredTasks);
+                renderTasks();
+            }
+        }
+
+        // Iniciar la aplicación
+        renderTasks();
+
+    </script>
+
+</body>
+</html>
